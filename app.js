@@ -170,22 +170,44 @@
     showLogin(message || "");
   }
 
-  // ---------- filters ----------
-  function readFilters() {
-    var from = $("dateFrom").value || "";
-    var to = $("dateTo").value || "";
-    return { from: from || null, to: to || null };
+  // ---------- filters (site input: dd/mm/yyyy; backend receives yyyy-mm-dd) ----------
+  function parseDateInput(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return { ok: true, iso: null, display: "" };
+    var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
+    if (!m) return { ok: false, error: "รูปแบบวันที่ต้องเป็น dd/mm/yyyy เช่น 31/12/2026" };
+    var d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d)
+      return { ok: false, error: "วันที่ไม่ถูกต้อง: " + s };
+    return { ok: true, iso: m[3] + "-" + m[2] + "-" + m[1], display: s };
   }
-  function validateFilters(f) {
-    if (f.from && f.to && f.from > f.to) return false;
-    return true;
+  function readFilters() {
+    var a = parseDateInput($("dateFrom").value);
+    var b = parseDateInput($("dateTo").value);
+    if (!a.ok) return { ok: false, error: a.error };
+    if (!b.ok) return { ok: false, error: b.error };
+    return {
+      ok: true,
+      from: a.iso,
+      to: b.iso,
+      fromText: a.display,
+      toText: b.display
+    };
   }
   function updateRangeLabel(f) {
     var label = $("rangeLabel");
-    if (!f.from && !f.to) label.textContent = "ทั้งหมด";
-    else if (f.from && f.to) label.textContent = f.from + " ถึง " + f.to;
-    else if (f.from) label.textContent = "ตั้งแต่ " + f.from;
-    else label.textContent = "ถึง " + f.to;
+    if (!f.fromText && !f.toText) label.textContent = "ทั้งหมด";
+    else if (f.fromText && f.toText) label.textContent = f.fromText + " ถึง " + f.toText;
+    else if (f.fromText) label.textContent = "ตั้งแต่ " + f.fromText;
+    else label.textContent = "ถึง " + f.toText;
+  }
+  function maskDateInput(inp) {
+    var digits = String(inp.value || "").replace(/\D/g, "").slice(0, 8);
+    var out = digits;
+    if (digits.length > 4) out = digits.slice(0, 2) + "/" + digits.slice(2, 4) + "/" + digits.slice(4);
+    else if (digits.length > 2) out = digits.slice(0, 2) + "/" + digits.slice(2);
+    if (inp.value !== out) inp.value = out;
   }
   function showFilterError(msg) {
     var box = $("filterError");
@@ -196,7 +218,11 @@
   // ---------- dashboard ----------
   function loadDashboard() {
     var f = readFilters();
-    if (!validateFilters(f)) {
+    if (!f.ok) {
+      showFilterError(f.error);
+      return Promise.resolve();
+    }
+    if (f.from && f.to && f.from > f.to) {
       showFilterError("วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด");
       return Promise.resolve();
     }
@@ -294,9 +320,14 @@
 
       card.addEventListener("click", function () {
         if (String(state.selected) === String(ch)) return;
+        var f = readFilters();
+        if (!f.ok) { showFilterError(f.error); return; }
+        if (f.from && f.to && f.from > f.to) {
+          showFilterError("วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด");
+          return;
+        }
         state.selected = ch;
         renderOverview(); // update active state
-        var f = readFilters();
         showFilterError("");
         updateRangeLabel(f);
         setLoading(true);
@@ -466,11 +497,6 @@
     });
 
     $("applyBtn").addEventListener("click", function () {
-      var f = readFilters();
-      if (!validateFilters(f)) {
-        showFilterError("วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด");
-        return;
-      }
       loadDashboard();
     });
     $("clearBtn").addEventListener("click", function () {
@@ -479,6 +505,10 @@
       loadDashboard();
     });
     [$("dateFrom"), $("dateTo")].forEach(function (inp) {
+      inp.addEventListener("input", function () {
+        maskDateInput(inp);
+        showFilterError("");
+      });
       inp.addEventListener("keydown", function (ev) {
         if (ev.key === "Enter") { ev.preventDefault(); loadDashboard(); }
       });

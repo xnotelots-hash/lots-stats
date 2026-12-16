@@ -54,11 +54,11 @@
           <div id="rangeLabel" class="range-pill">ทั้งหมด</div>
         </div>
         <div class="filter-controls">
-          <label class="date-field">จากวันที่
-            <input type="date" id="dateFrom">
+          <label class="date-field">จากวันที่ (dd/mm/yyyy)
+            <input type="text" id="dateFrom" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" autocomplete="off">
           </label>
-          <label class="date-field">ถึงวันที่
-            <input type="date" id="dateTo">
+          <label class="date-field">ถึงวันที่ (dd/mm/yyyy)
+            <input type="text" id="dateTo" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" autocomplete="off">
           </label>
           <button id="applyBtn" class="btn gold">แสดงข้อมูล</button>
           <button id="clearBtn" class="btn ghost">ทั้งหมด</button>
