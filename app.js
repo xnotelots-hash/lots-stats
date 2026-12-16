@@ -202,6 +202,24 @@
     else if (f.fromText) label.textContent = "ตั้งแต่ " + f.fromText;
     else label.textContent = "ถึง " + f.toText;
   }
+  function displayFromIso(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+    return m ? (m[3] + "/" + m[2] + "/" + m[1]) : "";
+  }
+  function openCalendar(textId, pickerId) {
+    var txt = $(textId), pk = $(pickerId);
+    if (!txt || !pk) return;
+    var p = parseDateInput(txt.value);
+    pk.value = (p.ok && p.iso) ? p.iso : "";
+    if (typeof pk.showPicker === "function") {
+      try { pk.showPicker(); return; } catch (e) { /* fall through */ }
+    }
+    // Fallback for browsers without showPicker(): focus + click the native date field
+    pk.style.pointerEvents = "auto";
+    pk.focus();
+    pk.click();
+    pk.style.pointerEvents = "none";
+  }
   function maskDateInput(inp) {
     var digits = String(inp.value || "").replace(/\D/g, "").slice(0, 8);
     var out = digits;
@@ -504,13 +522,27 @@
       $("dateTo").value = "";
       loadDashboard();
     });
-    [$("dateFrom"), $("dateTo")].forEach(function (inp) {
-      inp.addEventListener("input", function () {
-        maskDateInput(inp);
+    [["dateFrom", "dateFromPicker", "dateFromBtn"], ["dateTo", "dateToPicker", "dateToBtn"]].forEach(function (ids) {
+      var txt = $(ids[0]), pk = $(ids[1]), btn = $(ids[2]);
+      txt.addEventListener("input", function () {
+        maskDateInput(txt);
         showFilterError("");
       });
-      inp.addEventListener("keydown", function (ev) {
+      txt.addEventListener("click", function () {
+        openCalendar(ids[0], ids[1]);
+      });
+      txt.addEventListener("keydown", function (ev) {
         if (ev.key === "Enter") { ev.preventDefault(); loadDashboard(); }
+      });
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openCalendar(ids[0], ids[1]);
+      });
+      pk.addEventListener("change", function () {
+        if (!pk.value) return;
+        txt.value = displayFromIso(pk.value);
+        showFilterError("");
       });
     });
 
