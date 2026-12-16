@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>LotsCopy — สรุป Lot ปิดแล้ว</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+</head>
+<body>
+
+  <!-- ================= LOGIN ================= -->
+  <div id="loginView" class="login-wrap hidden">
+    <form id="loginForm" class="login-card" autocomplete="off">
+      <div class="login-logo">LC</div>
+      <h1>LotsCopy Stats</h1>
+      <p class="login-sub">สรุป Lot ที่ปิดแล้ว · แยกตาม Channel</p>
+
+      <label class="field-label" for="loginPassword">รหัสผ่าน</label>
+      <div class="pw-row">
+        <input id="loginPassword" type="password" placeholder="กรอกรหัสผ่าน" autocomplete="current-password" required>
+        <button type="button" id="togglePw" class="btn ghost small" title="แสดง/ซ่อนรหัสผ่าน">แสดง</button>
+      </div>
+      <div id="loginError" class="error hidden"></div>
+      <div id="configWarning" class="error hidden"></div>
+      <button type="submit" id="loginBtn" class="btn gold block">เข้าสู่ระบบ</button>
+    </form>
+  </div>
+
+  <!-- ================= APP ================= -->
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">LC</div>
+        <div>
+          <h1>LotsCopy Stats</h1>
+          <p>สรุป Lot ที่ปิดแล้ว · แยกตาม Channel</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="changePwBtn" class="btn ghost small">เปลี่ยนรหัสผ่าน</button>
+        <button id="logoutBtn" class="btn ghost small">ออกจากระบบ</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="card filter-card">
+        <div class="filter-head">
+          <div>
+            <h2>ช่วงวันที่ปิดดีล</h2>
+            <p class="muted">นับตามเวลาที่ดีลปิด (broker time) · รวมวันเริ่มและวันสิ้นสุด</p>
+          </div>
+          <div id="rangeLabel" class="range-pill">ทั้งหมด</div>
+        </div>
+        <div class="filter-controls">
+          <label class="date-field">จากวันที่
+            <input type="date" id="dateFrom">
+          </label>
+          <label class="date-field">ถึงวันที่
+            <input type="date" id="dateTo">
+          </label>
+          <button id="applyBtn" class="btn gold">แสดงข้อมูล</button>
+          <button id="clearBtn" class="btn ghost">ทั้งหมด</button>
+        </div>
+        <div id="filterError" class="error hidden"></div>
+      </section>
+
+      <section class="summary-grid">
+        <div class="stat-card">
+          <div class="stat-label">Lot ปิดแล้วรวมทุกกลุ่ม</div>
+          <div class="stat-value gold" id="overallLots">0.00</div>
+          <div class="stat-sub" id="overallLotsSub">ทุก Channel</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">จำนวนพอร์ต</div>
+          <div class="stat-value" id="overallAccounts">0</div>
+          <div class="stat-sub">นับรวมทุกกลุ่ม</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">จำนวนไม้ที่นับ</div>
+          <div class="stat-value" id="overallDeals">0</div>
+          <div class="stat-sub">ดีลปิดที่นำมานับ Lot</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">จำนวนกลุ่ม (Channel)</div>
+          <div class="stat-value" id="overallChannels">0</div>
+          <div class="stat-sub">ที่มีข้อมูลในช่วงวันที่เลือก</div>
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="section-head">
+          <h2>ยอดรวมแยกตาม Channel</h2>
+          <span class="muted">คลิกการ์ดเพื่อดูรายชื่อพอร์ต</span>
+        </div>
+        <div id="channelEmpty" class="empty hidden">ไม่พบข้อมูลในช่วงวันที่ที่เลือก</div>
+        <div id="channelCards" class="channel-grid"></div>
+      </section>
+
+      <section id="accountsSection" class="card accounts-card hidden">
+        <div class="accounts-head">
+          <div>
+            <h2 id="accountsTitle">รายชื่อพอร์ต</h2>
+            <div id="accountsSubtitle" class="muted"></div>
+          </div>
+          <div id="accountsBadge" class="range-pill gold-pill"></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="num">#</th>
+                <th>เลขพอร์ต</th>
+                <th class="num">Lot ปิดแล้ว</th>
+                <th class="num">จำนวนไม้ที่นับ</th>
+              </tr>
+            </thead>
+            <tbody id="accountsBody"></tbody>
+          </table>
+        </div>
+        <div id="accountsEmpty" class="empty hidden">ไม่มีพอร์ตในช่วงวันที่ที่เลือก</div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= CHANGE PASSWORD MODAL ================= -->
+  <div id="pwModal" class="modal hidden">
+    <form id="pwForm" class="modal-card" autocomplete="off">
+      <h2>เปลี่ยนรหัสผ่าน</h2>
+      <label class="field-label" for="pwOld">รหัสผ่านเดิม</label>
+      <input id="pwOld" type="password" required>
+      <label class="field-label" for="pwNew">รหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)</label>
+      <input id="pwNew" type="password" required minlength="4">
+      <label class="field-label" for="pwConfirm">ยืนยันรหัสผ่านใหม่</label>
+      <input id="pwConfirm" type="password" required minlength="4">
+      <div id="pwError" class="error hidden"></div>
+      <div class="modal-actions">
+        <button type="button" id="pwCancel" class="btn ghost">ยกเลิก</button>
+        <button type="submit" id="pwSubmit" class="btn gold">บันทึกรหัสใหม่</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="loadingOverlay" class="overlay hidden">
+    <div class="spinner"></div>
+    <div>กำลังโหลด...</div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
