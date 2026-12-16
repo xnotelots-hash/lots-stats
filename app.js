@@ -29,6 +29,13 @@
   };
 
   // ---------- tiny DOM helpers ----------
+  var allowedChannels = Array.isArray(cfg.ALLOWED_CHANNELS)
+    ? cfg.ALLOWED_CHANNELS.map(function (v) { return Number(v); }).filter(function (v) { return isFinite(v); })
+    : [];
+  function channelTitle(ch) {
+    var names = cfg.CHANNEL_NAMES || {};
+    return names[String(ch)] || names[ch] || ("Channel " + ch);
+  }
   function $(id) { return document.getElementById(id); }
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -279,7 +286,16 @@
         if (data && data.error === "unauthorized") { logout("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่"); return; }
         throw new Error((data && data.error) || "overview_failed");
       }
-      state.channels = Array.isArray(data.channels) ? data.channels : [];
+      var rawChannels = Array.isArray(data.channels) ? data.channels : [];
+      if (allowedChannels.length) {
+        var byCh = {};
+        rawChannels.forEach(function (c) { byCh[Number(c.channel)] = c; });
+        state.channels = allowedChannels.map(function (ch) {
+          return byCh[Number(ch)] || { channel: Number(ch), total_lots: 0, accounts: 0, deals: 0 };
+        });
+      } else {
+        state.channels = rawChannels;
+      }
       var exists = state.selected !== null && state.channels.some(function (c) {
         return Number(c.channel) === Number(state.selected);
       });
@@ -335,7 +351,11 @@
       card.setAttribute("data-channel", String(ch));
 
       var top = el("div", "channel-top");
-      top.appendChild(el("span", "channel-name", "Channel " + ch));
+      var titleWrap = el("div", "channel-title-wrap");
+      titleWrap.appendChild(el("span", "channel-name", channelTitle(ch)));
+      if (channelTitle(ch) !== ("Channel " + ch))
+        titleWrap.appendChild(el("span", "channel-code", "Channel " + ch));
+      top.appendChild(titleWrap);
       top.appendChild(el("span", "channel-dot"));
       card.appendChild(top);
 
@@ -396,8 +416,9 @@
 
   function renderAccounts(channel, accounts) {
     show($("accountsSection"));
-    $("accountsTitle").textContent = "รายชื่อพอร์ต — Channel " + channel;
-    $("accountsBadge").textContent = "Channel " + channel;
+    var nm = channelTitle(channel);
+    $("accountsTitle").textContent = "รายชื่อพอร์ต — " + nm + (nm !== ("Channel " + channel) ? " (Channel " + channel + ")" : "");
+    $("accountsBadge").textContent = nm === ("Channel " + channel) ? ("Channel " + channel) : (nm + " · Channel " + channel);
 
     var totalLots = 0, totalDeals = 0;
     accounts.forEach(function (a) {
