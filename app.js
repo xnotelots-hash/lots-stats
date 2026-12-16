@@ -202,6 +202,25 @@
     else if (f.fromText) label.textContent = "ตั้งแต่ " + f.fromText;
     else label.textContent = "ถึง " + f.toText;
   }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function toDisplayDate(d) {
+    return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear();
+  }
+  // Default range: Monday - Friday of the previous week (based on local date).
+  function getLastWeekRange() {
+    var now = new Date();
+    var day = now.getDay(); // 0 = Sunday ... 6 = Saturday
+    var mondayThis = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((day + 6) % 7));
+    var mondayLast = new Date(mondayThis.getFullYear(), mondayThis.getMonth(), mondayThis.getDate() - 7);
+    var fridayLast = new Date(mondayLast.getFullYear(), mondayLast.getMonth(), mondayLast.getDate() + 4);
+    return { from: toDisplayDate(mondayLast), to: toDisplayDate(fridayLast) };
+  }
+  function setLastWeekRange() {
+    var r = getLastWeekRange();
+    $("dateFrom").value = r.from;
+    $("dateTo").value = r.to;
+    showFilterError("");
+  }
   function displayFromIso(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
     return m ? (m[3] + "/" + m[2] + "/" + m[1]) : "";
@@ -522,6 +541,10 @@
       $("dateTo").value = "";
       loadDashboard();
     });
+    $("lastWeekBtn").addEventListener("click", function () {
+      setLastWeekRange();
+      loadDashboard();
+    });
     [["dateFrom", "dateFromPicker", "dateFromBtn"], ["dateTo", "dateToPicker", "dateToBtn"]].forEach(function (ids) {
       var txt = $(ids[0]), pk = $(ids[1]), btn = $(ids[2]);
       txt.addEventListener("input", function () {
@@ -562,6 +585,9 @@
       $("loginBtn").disabled = true;
       return;
     }
+
+    // Default filter on page load: Monday - Friday of last week
+    setLastWeekRange();
 
     if (restoreSession()) {
       showApp();
